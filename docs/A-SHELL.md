@@ -121,7 +121,68 @@ stages are the most expensive part.
 
 ---
 
-## 5. If Node is not available
+## 5. If A-Shell says a file is not found
+
+This message comes from Node, not from Chrome Harmony:
+
+```
+Render error: ENOENT: no such file or directory, open 'prettifun.ch'
+```
+
+It means the file is not in the folder you are currently in. It is not asking
+you to open anything. Find out where you are and what is there:
+
+```bash
+pwd
+ls
+```
+
+A-Shell starts in `~/Documents`. `lg2 clone` puts the repo in a folder below
+it, so move into that folder before rendering:
+
+```bash
+cd Chrome-Harmony
+sh bin/ch render prettifun.ch
+```
+
+If you cloned with a different folder name, `cd` into that name instead. If
+the folder came from `pickFolder`, `cd` there first.
+
+You can also call `bin/ch` by its path from outside the repo. A bare file name
+is looked up in the current folder first, then in the project folder:
+
+```bash
+sh Chrome-Harmony/bin/ch render prettifun.ch
+```
+
+`sh bin/ch ls` lists the songs where you are, and the project songs when the
+current folder has none.
+
+---
+
+## 6. Open and edit a `.ch` file
+
+A `.ch` file is plain text. All of these work inside A-Shell:
+
+```bash
+vim prettifun.ch      # editor: i to type, Esc then :wq to save and quit
+pico prettifun.ch     # simpler editor
+cat prettifun.ch      # read-only view
+```
+
+To hand the file to another app (Files, a text editor, the share sheet):
+
+```bash
+open prettifun.ch
+```
+
+The same files are in the iOS Files app under **On My iPhone → a-Shell →
+Chrome-Harmony**. Editing there with another app works too; render afterwards
+from A-Shell.
+
+---
+
+## 7. If Node is not available
 
 You can still use A-Shell to pull the repo and edit `.ch` files, then render
 on any computer with Node 18+:
@@ -141,7 +202,7 @@ node bin/chrome-harmony.js render my_song.ch
 
 ---
 
-## 6. Quick reference
+## 8. Quick reference
 
 ```bash
 # first time
@@ -156,6 +217,10 @@ lg2 pull
 sh bin/ch check
 sh bin/ch render prettifun.ch
 sh bin/ch play warrior.ch
+
+# lost? where am I and what is here
+pwd
+ls
 
 # save work
 lg2 add .

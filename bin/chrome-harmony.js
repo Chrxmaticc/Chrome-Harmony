@@ -62,6 +62,8 @@ Commands:
   preset list                                   List saved presets
   preset delete --name <name>                   Delete a preset
 
+A bare file name is looked up here first, then in the project folder.
+
 Examples:
   chrome-harmony render more_painting.ch
   chrome-harmony render prettifun.ch --out beats/prettifun.wav
@@ -110,6 +112,58 @@ function findChFiles(dir, depth = 0, acc = []) {
   return acc;
 }
 
+const PROJECT_ROOT = path.resolve(__dirname, '..');
+
+// Where the song actually is. A bare filename is looked up in the current
+// folder first, then in the Chrome Harmony project folder. This matters on
+// iOS: A-Shell starts in ~/Documents while the repo lives one folder down.
+function resolveSongPath(file) {
+  if (fs.existsSync(file)) return { path: file, relocated: false };
+  if (file.includes('/') || file.includes('\\')) return { path: file, relocated: false };
+
+  // Prefer a song at the project root over one with the same name in a
+  // subfolder (examples/prettifun.ch is a short demo, not the full track).
+  const direct = path.join(PROJECT_ROOT, file);
+  if (fs.existsSync(direct)) return { path: direct, relocated: true };
+
+  const match = findChFiles(PROJECT_ROOT)
+    .find(candidate => path.basename(candidate).toLowerCase() === file.toLowerCase());
+  if (match) return { path: match, relocated: true };
+  return { path: file, relocated: false };
+}
+
+function printMissingFile(file) {
+  const cwd = process.cwd();
+  const here = findChFiles(cwd).map(f => path.relative(cwd, f)).sort();
+  const project = findChFiles(PROJECT_ROOT).map(f => path.relative(PROJECT_ROOT, f)).sort();
+  const relRoot = path.relative(cwd, PROJECT_ROOT) || '.';
+
+  console.error(`Error: could not find ${file}`);
+  console.error('');
+  console.error(`  You are here: ${cwd}`);
+  console.error('');
+
+  if (here.length > 0) {
+    console.error('  Songs in this folder:');
+    for (const f of here.slice(0, 20)) console.error(`    ${f}`);
+  } else {
+    console.error('  No .ch files in this folder.');
+  }
+
+  if (project.length > 0 && relRoot !== '.') {
+    console.error('  Songs in the Chrome Harmony project folder:');
+    for (const f of project.slice(0, 20)) console.error(`    ${f}`);
+    console.error('');
+    console.error('Move into the project folder and run it again:');
+    console.error(`  cd ${relRoot}`);
+    console.error(`  sh bin/ch render ${file}`);
+  }
+
+  console.error('');
+  console.error('Check the spelling, or create a new song:');
+  console.error(`  node bin/chrome-harmony.js new ${file.replace(/\.ch$/i, '')}`);
+}
+
 function playFile(file) {
   const players = process.platform === 'darwin'
     ? [['afplay', [file]]]
@@ -137,10 +191,18 @@ async function main() {
       }
 
       const out = parsed.out || parsed.o || parsed._all[1];
-      console.log(`Rendering ${file}...`);
+      const resolved = resolveSongPath(file);
+      if (!fs.existsSync(resolved.path)) {
+        printMissingFile(file);
+        process.exit(1);
+      }
+      if (resolved.relocated) {
+        console.log(`Found ${file} at ${path.relative(process.cwd(), resolved.path)}`);
+      }
+      console.log(`Rendering ${resolved.path}...`);
       try {
-        const outputPath = engine.renderFile(file, out);
-        console.log(`Rendered: ${outputPath}`);
+        const outputPath = engine.renderFile(resolved.path, out);
+        console.log(`Rendered: ${path.resolve(outputPath)}`);
 
         if (parsed.play) {
           playFile(outputPath);
@@ -169,7 +231,20 @@ async function main() {
     case 'list': {
       const files = findChFiles(process.cwd()).sort();
       if (files.length === 0) {
-        console.log('No .ch files here. Try: chrome-harmony new my_track');
+        const projectFiles = findChFiles(PROJECT_ROOT).sort();
+        const relRoot = path.relative(process.cwd(), PROJECT_ROOT) || '.';
+        if (projectFiles.length > 0 && relRoot !== '.') {
+          console.log(`No .ch files in ${process.cwd()}.`);
+          console.log('Songs in the Chrome Harmony project folder:');
+          for (const file of projectFiles) {
+            const kb = (fs.statSync(file).size / 1024).toFixed(1);
+            console.log(`  ${path.relative(PROJECT_ROOT, file).padEnd(36)} ${kb} KB`);
+          }
+          console.log('');
+          console.log(`Move there with: cd ${relRoot}`);
+        } else {
+          console.log('No .ch files here. Try: chrome-harmony new my_track');
+        }
       } else {
         console.log(`Found ${files.length} .ch file${files.length === 1 ? '' : 's'}:`);
         for (const file of files) {
@@ -187,6 +262,7 @@ async function main() {
       console.log(`  node:      ${process.version}`);
       console.log(`  platform:  ${process.platform} ${process.arch}`);
       console.log(`  folder:    ${process.cwd()}`);
+      console.log(`  project:   ${PROJECT_ROOT}`);
       console.log(`  .ch files: ${files.length}`);
       console.log(`  sample rate: ${engine.sampleRate} Hz`);
       console.log('  status:    ready');

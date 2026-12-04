@@ -35,7 +35,9 @@ cd Chrome-Harmony
 node bin/chrome-harmony.js render prettifun.ch
 ```
 
-That writes `output.wav` in the current folder.
+That writes `output.wav` in the current folder. Run these from inside
+`Chrome-Harmony`: from another folder a bare filename is still looked up in
+the project folder, and `node bin/chrome-harmony.js list` shows the songs.
 
 ```bash
 # Render to a specific path and play it

@@ -86,6 +86,19 @@ sh bin/ch docs
 
 So `sh bin/ch profile list` == `chrome-harmony profile list`.
 
+### Running from another folder
+
+Bare file names are looked up in the current folder first, then in the Chrome
+Harmony project folder. You can call the CLI by path from anywhere:
+
+```bash
+node /path/to/Chrome-Harmony/bin/chrome-harmony.js render prettifun.ch
+sh /path/to/Chrome-Harmony/bin/ch render prettifun.ch
+```
+
+`list` shows the project songs when the current folder has none, and renders
+print the absolute path of the WAV they wrote.
+
 ---
 
 ## Voice profiles
@@ -146,7 +159,7 @@ understand. See [LANGUAGE.md](LANGUAGE.md) for supported syntax.
 | Symptom | Cause |
 | --- | --- |
 | `node: command not found` | Node is not installed. On iPhone use full A-Shell 2.2+ (`docs/A-SHELL.md`). |
-| `Render error: ENOENT` | Wrong path to the `.ch` file, or the folder is outside the sandbox. |
+| `Render error: ENOENT: ... open 'prettifun.ch'` | Node could not find that file in the folder you are in. Run `pwd` and `ls`, then `cd` into the project folder (A-Shell: `cd Chrome-Harmony`). Bare names are also searched in the project folder. |
 | Output is silent | The score uses an unsupported line form (for example a bare `[Bass:C2]` line). Use `Bass:C2 quarter`. |
 | `Note not found: C4` for a valid note | Check octave. The table runs C1–C8; `Cb4`/`B#3` are not defined. |
 | Render is slower on a phone | Oversampled drive stages cost CPU. A 40-second song takes a few seconds on desktop. |
