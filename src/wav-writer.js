@@ -33,13 +33,15 @@ function write(filePath, buffer, sampleRate = 44100, numChannels = 1, bitDepth =
   header.write('data', 36);
   header.writeUInt32LE(dataSize, 40);
 
-  // Convert float → int, hard-clipping at ±1.0
+  // Convert float → int, hard-clipping at ±1.0.
+  // Round, don't truncate: truncation biases every sample downward and adds
+  // low-level harmonic grit to quiet material.
   const intBuffer = Buffer.alloc(dataSize);
   for (let i = 0; i < buffer.length; i++) {
     const clamped = Math.max(-1, Math.min(1, buffer[i]));
     const intSample = bitDepth === 16
-      ? Math.floor(clamped * 32767)
-      : Math.floor(clamped * 8388607);
+      ? Math.round(clamped * 32767)
+      : Math.round(clamped * 8388607);
 
     if (bitDepth === 16) {
       intBuffer.writeInt16LE(intSample, i * 2);

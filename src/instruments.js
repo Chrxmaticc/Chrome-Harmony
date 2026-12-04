@@ -2,6 +2,9 @@
 // Chrome Harmony Sound Engine v2
 // Modern producer instruments. No retro bullshit.
 // 63+ instruments total.
+// Frequency-modulated oscillators integrate their phase per sample. Writing
+// sin(2π · f(t) · t) instead makes the waveform jump every time f moves,
+// which is audible as digital rasp; integrating keeps the modulation smooth.
 
 function generate(instrument, freq, duration, sampleRate = 44100, glideFrom = null) {
   switch (instrument.toLowerCase()) {
@@ -514,10 +517,12 @@ function bassReese(freq, duration, sampleRate) {
 function bassGrowl(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
-    const wobble = Math.sin(t * 10) * 0.35 + 0.65;
-    let smp = Math.sin(2 * Math.PI * freq * t * wobble);
+    const wobble = 1 + Math.sin(t * 10) * 0.54;
+    phase += (2 * Math.PI * freq * wobble) / sampleRate;
+    let smp = Math.sin(phase);
     smp += Math.sin(2 * Math.PI * freq * 1.5 * t) * 0.5;
     smp += Math.sin(2 * Math.PI * freq * 0.5 * t) * 0.4;
     smp = Math.tanh(smp * 4);
@@ -576,10 +581,12 @@ function bassCrush(freq, duration, sampleRate) {
 function bassHell(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
-    const scream = Math.sin(t * 40) * 0.4 + 0.6;
-    let smp = Math.sin(2 * Math.PI * freq * t * scream);
+    const scream = 1 + Math.sin(t * 40) * 0.67;
+    phase += (2 * Math.PI * freq * scream) / sampleRate;
+    let smp = Math.sin(phase);
     smp += Math.sin(2 * Math.PI * freq * 0.5 * t) * 0.7;
     smp += Math.sin(2 * Math.PI * freq * 3 * t) * 0.5;
     smp = Math.tanh(smp * 8);
@@ -1048,10 +1055,12 @@ function organDark(freq, duration, sampleRate) {
 function vox(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
-    const formant = Math.sin(2 * Math.PI * freq * 0.5 * t) * 0.4 + 0.6;
-    let smp = Math.sin(2 * Math.PI * freq * t * formant);
+    const formant = 1 + Math.sin(Math.PI * freq * t) * 0.67;
+    phase += (2 * Math.PI * freq * formant) / sampleRate;
+    let smp = Math.sin(phase);
     smp += Math.sin(2 * Math.PI * freq * 2 * t) * 0.25;
     smp += Math.sin(2 * Math.PI * freq * 3 * t) * 0.12;
     smp += Math.sin(2 * Math.PI * freq * 0.5 * t) * 0.4;
@@ -1063,10 +1072,12 @@ function vox(freq, duration, sampleRate) {
 function voxDark(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
-    const growl = Math.sin(t * 18) * 0.35 + 0.65;
-    let smp = Math.sin(2 * Math.PI * freq * t * growl);
+    const growl = 1 + Math.sin(t * 18) * 0.54;
+    phase += (2 * Math.PI * freq * growl) / sampleRate;
+    let smp = Math.sin(phase);
     smp += Math.sin(2 * Math.PI * freq * 1.5 * t) * 0.4;
     smp += Math.sin(2 * Math.PI * freq * 0.5 * t) * 0.5;
     smp = Math.tanh(smp * 2.5);
@@ -1212,10 +1223,12 @@ function fxRise(freq, duration, sampleRate) {
 function fxDown(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
     const f = freq * (3 - t * 5);
-    s[i] = Math.sin(2 * Math.PI * Math.max(20, f) * t) * Math.exp(-t * 0.5) * 0.45;
+    phase += (2 * Math.PI * Math.max(20, f)) / sampleRate;
+    s[i] = Math.sin(phase) * Math.exp(-t * 0.5) * 0.45;
   }
   return s;
 }
@@ -1223,11 +1236,12 @@ function fxDown(freq, duration, sampleRate) {
 function fxGlitch(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
-    const glitch = Math.sin(t * 100) > 0 ? 1 : 0;
-    let smp = Math.sin(2 * Math.PI * freq * t * glitch);
-    s[i] = smp * 0.45;
+    const gate = Math.sin(t * 100) > 0 ? 1 : 0;
+    phase += (2 * Math.PI * freq) / sampleRate;
+    s[i] = Math.sin(phase) * gate * 0.45;
   }
   return s;
 }
@@ -1344,10 +1358,12 @@ function fxEarrape(freq, duration, sampleRate) {
 function fxHell(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
-    const demon = Math.sin(t * 25) * 0.4 + 0.6;
-    let smp = Math.sin(2 * Math.PI * freq * t * demon);
+    const demon = 1 + Math.sin(t * 25) * 0.67;
+    phase += (2 * Math.PI * freq * demon) / sampleRate;
+    let smp = Math.sin(phase);
     smp += Math.sin(2 * Math.PI * freq * 0.5 * t) * 0.7;
     smp += Math.sin(2 * Math.PI * freq * 3 * t) * 0.5;
     smp += (Math.random() * 2 - 1) * demon * 0.4;
@@ -1373,12 +1389,16 @@ function fxVoid(freq, duration, sampleRate) {
 function fxDemon(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
+  let halfPhase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
-    const scream = Math.sin(t * 50) * 0.4 + 0.6;
-    const growl = Math.sin(t * 7) * 0.4 + 0.6;
-    let smp = Math.sin(2 * Math.PI * freq * t * scream);
-    smp += Math.sin(2 * Math.PI * freq * 0.5 * t * growl) * 0.7;
+    const scream = 1 + Math.sin(t * 50) * 0.67;
+    const growl = 1 + Math.sin(t * 7) * 0.67;
+    phase += (2 * Math.PI * freq * scream) / sampleRate;
+    halfPhase += (2 * Math.PI * freq * 0.5 * growl) / sampleRate;
+    let smp = Math.sin(phase);
+    smp += Math.sin(halfPhase) * 0.7;
     smp += Math.sin(2 * Math.PI * freq * 3 * t) * 0.6;
     smp += (Math.random() * 2 - 1) * scream * 0.5;
     smp = Math.tanh(smp * 10);
@@ -1390,10 +1410,12 @@ function fxDemon(freq, duration, sampleRate) {
 function fxScreech(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
     const f = freq * (0.5 + Math.sin(t * 35) * 3);
-    let smp = Math.sin(2 * Math.PI * Math.abs(f) * t);
+    phase += (2 * Math.PI * f) / sampleRate;
+    let smp = Math.sin(phase);
     smp = Math.tanh(smp * 5);
     s[i] = smp * 0.6;
   }
@@ -1403,10 +1425,12 @@ function fxScreech(freq, duration, sampleRate) {
 function fxTexture(freq, duration, sampleRate) {
   const n = Math.floor(duration * sampleRate);
   const s = new Float32Array(n);
+  let phase = 0;
   for (let i = 0; i < n; i++) {
     const t = i / sampleRate;
     const grain = Math.sin(t * freq * 0.01) * 0.5 + 0.5;
-    let smp = Math.sin(2 * Math.PI * freq * t * grain);
+    phase += (2 * Math.PI * freq * grain) / sampleRate;
+    let smp = Math.sin(phase);
     smp += (Math.random() * 2 - 1) * 0.15;
     s[i] = smp * 0.3;
   }

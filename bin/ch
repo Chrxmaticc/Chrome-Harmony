@@ -1,0 +1,94 @@
+#!/bin/sh
+# ch — small terminal shortcuts for Chrome Harmony.
+# Works in sh, bash, zsh and A-Shell on iOS.
+# Run it as: sh bin/ch <command>   (or ./bin/ch if your shell allows it)
+
+set -e
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(dirname "$HERE")
+CLI="$ROOT/bin/chrome-harmony.js"
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "ch: Node.js was not found."
+  echo
+  echo "  Chrome Harmony needs Node 18 or newer (no other dependencies)."
+  echo "  On iPhone, use the full A-Shell app (2.2 or later ships node)."
+  echo "  Check inside A-Shell with: node --version"
+  echo "  Details: $ROOT/docs/A-SHELL.md"
+  exit 127
+fi
+
+cmd=${1:-help}
+if [ $# -gt 0 ]; then shift; fi
+
+case "$cmd" in
+  # Render a file. Optional second argument is the output WAV path.
+  render|r)
+    if [ -z "${1:-}" ]; then
+      echo "usage: ch render <file.ch> [out.wav]"
+      exit 1
+    fi
+    file=$1
+    shift
+    if [ -n "${1:-}" ]; then
+      exec node "$CLI" render "$file" --out "$1"
+    fi
+    exec node "$CLI" render "$file"
+    ;;
+
+  # Render and immediately play it.
+  play|p)
+    if [ -z "${1:-}" ]; then
+      echo "usage: ch play <file.ch>"
+      exit 1
+    fi
+    exec node "$CLI" render "$1" --play
+    ;;
+
+  # List the .ch files in this folder.
+  ls|list)
+    exec node "$CLI" list
+    ;;
+
+  # Create a starter .ch file.
+  new|n)
+    exec node "$CLI" new "${1:-song}"
+    ;;
+
+  # Environment check (node version, folder, file count).
+  check|doctor)
+    exec node "$CLI" check
+    ;;
+
+  # Point at the documentation.
+  docs)
+    echo "Commands:  $ROOT/docs/COMMANDS.md"
+    echo "Language:  $ROOT/docs/LANGUAGE.md"
+    echo "A-Shell:   $ROOT/docs/A-SHELL.md"
+    ;;
+
+  help|-h|--help|"")
+    cat <<EOF
+ch — Chrome Harmony shortcuts
+
+  ch render <file.ch> [out.wav]   Render a .ch file
+  ch play <file.ch>               Render and play it
+  ch ls                           List .ch files here
+  ch new [name]                   Create a starter .ch file
+  ch check                        Check Node / setup
+  ch docs                         Show documentation paths
+
+Anything else is passed straight to the main CLI, for example:
+  ch profile list
+  ch preset list
+
+Full reference: $ROOT/docs/COMMANDS.md
+EOF
+    ;;
+
+  # Everything else goes to the main CLI unchanged.
+  *)
+    exec node "$CLI" "$cmd" "$@"
+    ;;
+esac
